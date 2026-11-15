@@ -136,7 +136,8 @@ docker compose --project-directory "$TARGET_ROOT" up -d --remove-orphans openvpn
 
 openvpn_ready=0
 for _ in $(seq 1 60); do
-  if docker exec vpnica-openvpn test -d /etc/openvpn/server/easy-rsa/pki 2>/dev/null; then
+  if docker exec vpnica-openvpn test -d /etc/openvpn/server/easy-rsa/pki 2>/dev/null && \
+    docker exec vpnica-openvpn test -f /etc/openvpn/server/server.conf 2>/dev/null; then
     openvpn_ready=1
     break
   fi
