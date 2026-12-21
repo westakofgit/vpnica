@@ -248,6 +248,19 @@ do
   fi
 done
 
+if [[ -f "$SERVER_DIR/easy-rsa/pki/issued/family-split-dns.crt" ]]; then
+  {
+    cat "$CCD_EXACT_FILE"
+    echo 'push-remove "dhcp-option DNS"'
+    for dns in 8.8.8.8 8.8.4.4; do
+      printf 'push "dhcp-option DNS %s"\n' "$dns"
+      route="push \"route $dns 255.255.255.255\""
+      grep -Fxq "$route" "$CCD_EXACT_FILE" || echo "$route"
+    done
+  } > "$TEMP_DIR/family-split-dns"
+  install -m 0644 "$TEMP_DIR/family-split-dns" "$CCD_DIR/family-split-dns"
+fi
+
 install -m 0644 "$OPENCCK_FILE" "$OPENCCK_CACHE"
 install -m 0644 "$RUSSIA_FILE" "$RUSSIA_CACHE"
 

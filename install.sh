@@ -176,7 +176,7 @@ do
   OPENVPN_CONFIG_CHANGED=1
 done
 
-for client in family family-split-exact; do
+for client in family family-split-exact family-split-dns; do
   if ! docker exec vpnica-openvpn test -f "/etc/openvpn/server/easy-rsa/pki/issued/${client}.crt"; then
     docker exec vpnica-openvpn ovpn_manage --addclient "$client"
   fi
