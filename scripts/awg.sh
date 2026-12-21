@@ -75,16 +75,12 @@ import ipaddress
 import re
 import sys
 import tempfile
-import zipfile
 from pathlib import Path
 
 host, port, action, settings = sys.argv[1:]
 state = Path("state/awg")
 output = Path("outputs")
-android = output / "android"
-android.mkdir(parents=True, exist_ok=True)
-# AmneziaWG для Android использует имя файла в качестве короткого имени туннеля.
-short = host.rsplit(".", 1)[-1] if host.replace(".", "").isdigit() else host.split(".")[0][:6]
+output.mkdir(parents=True, exist_ok=True)
 
 def save(path, data):
     with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False) as tmp:
@@ -99,7 +95,7 @@ for line in ccd.read_text().splitlines():
         networks.append(ipaddress.IPv4Network((address, mask)))
 if not networks:
     sys.exit("Отсутствуют маршруты family-split-exact.")
-dns = ("8.8.8.8", "8.8.4.4")
+dns = ("8.8.8.8", "77.88.8.8")
 networks.extend(ipaddress.IPv4Network(ip) for ip in dns)
 split = ", ".join(map(str, ipaddress.collapse_addresses(networks)))
 
@@ -165,11 +161,6 @@ AllowedIPs = {routes}
 Endpoint = {host}:{port}
 PersistentKeepalive = 25
 """)
-    with tempfile.NamedTemporaryFile(dir=android, delete=False) as tmp:
-        with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            for mode in ("full", "split"):
-                archive.write(output / f"{host}-{mode}-{number}.conf", f"{short}-{mode}-{number}.conf")
-    Path(tmp.name).replace(android / f"{host}-{number}.zip")
 if action != "export":
     save(state / "server/awg0.conf", server)
 PY

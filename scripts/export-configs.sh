@@ -28,7 +28,7 @@ CLIENTS=(family family-split-exact)
 OUTPUT_NAMES=("${PUBLIC_HOST}-ovpn.ovpn" "${PUBLIC_HOST}-ovpn-split.ovpn")
 if [[ -f "$PROJECT_ROOT/state/openvpn/server/easy-rsa/pki/issued/family-split-dns.crt" ]]; then
   CLIENTS+=(family-split-dns)
-  OUTPUT_NAMES+=("${PUBLIC_HOST}-split-dns-google.ovpn")
+  OUTPUT_NAMES+=("${PUBLIC_HOST}-split-dns-google-yandex.ovpn")
 fi
 
 umask 077

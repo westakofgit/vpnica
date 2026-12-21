@@ -252,7 +252,7 @@ if [[ -f "$SERVER_DIR/easy-rsa/pki/issued/family-split-dns.crt" ]]; then
   {
     cat "$CCD_EXACT_FILE"
     echo 'push-remove "dhcp-option DNS"'
-    for dns in 8.8.8.8 8.8.4.4; do
+    for dns in 8.8.8.8 77.88.8.8; do
       printf 'push "dhcp-option DNS %s"\n' "$dns"
       route="push \"route $dns 255.255.255.255\""
       grep -Fxq "$route" "$CCD_EXACT_FILE" || echo "$route"

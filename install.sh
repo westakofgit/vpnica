@@ -196,7 +196,7 @@ echo
 echo "vpnica установлена."
 echo "Адрес подключения: $PUBLIC_HOST"
 echo "Профили и QR-код: $OUTPUT_DIR"
-echo "Скачать профили AmneziaWG по SSH: scp 'root@${PUBLIC_HOST}:${TARGET_ROOT}/outputs/${PUBLIC_HOST}-*-[1-5].conf' 'root@${PUBLIC_HOST}:${TARGET_ROOT}/outputs/android/${PUBLIC_HOST}-[1-5].zip' ./"
+echo "Скачать профили AmneziaWG по SSH: scp 'root@${PUBLIC_HOST}:${TARGET_ROOT}/outputs/${PUBLIC_HOST}-*-[1-5].conf' ./"
 echo "Управление: vpnica help"
 
 if ! "$TARGET_ROOT/scripts/share.sh"; then
