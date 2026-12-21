@@ -10,6 +10,9 @@ usage() {
 Использование:
   vpnica install [--host auto|домен|IPv4] [--restore backup.enc]
   vpnica host set <домен|IPv4>
+  vpnica awg install [--extended|--standard]
+  vpnica awg export
+  vpnica awg rotate <1-5>
   vpnica export
   vpnica share
   vpnica backup
@@ -32,6 +35,9 @@ case "$command" in
   host)
     [[ "${1:-}" == "set" && $# -eq 2 ]] || { usage; exit 1; }
     exec "$SCRIPT_DIR/set-host.sh" "$2"
+    ;;
+  awg)
+    exec "$SCRIPT_DIR/awg.sh" "$@"
     ;;
   export)
     [[ $# -eq 0 ]] || { usage; exit 1; }
@@ -79,7 +85,10 @@ case "$command" in
     ;;
   status)
     [[ $# -eq 0 ]] || { usage; exit 1; }
-    exec docker compose --project-directory "$PROJECT_ROOT" ps
+    docker compose --project-directory "$PROJECT_ROOT" ps
+    if [[ -f "$PROJECT_ROOT/state/awg/server/awg0.conf" ]]; then
+      docker compose -f "$PROJECT_ROOT/compose.awg.yaml" ps
+    fi
     ;;
   help|-h|--help)
     usage

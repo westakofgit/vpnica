@@ -1,0 +1,29 @@
+name: vpnica-awg
+services:
+  awg:
+    image: amneziavpn/amneziawg-go@sha256:ccc2ce87ff4593e50bb4292f6d02362ac8f72f0155401256279deb044398a67f # 3.1.20261221
+    container_name: vpnica-awg
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/opt/awg-start.sh"]
+    cap_add: [NET_ADMIN]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    security_opt:
+      - no-new-privileges:true
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    ports:
+      - "0.0.0.0:${AWG_PORT:-51820}:51820/udp"
+    volumes:
+      - ./config/awg/start.sh:/opt/awg-start.sh:ro
+      - ./state/awg/server:/etc/awg:ro
+    healthcheck:
+      test: ["CMD-SHELL", "test \"$$(awg show awg0 listen-port)\" = 51820"]
+      interval: 15s
+      start_period: 5s
+      timeout: 3s
+      retries: 3
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"

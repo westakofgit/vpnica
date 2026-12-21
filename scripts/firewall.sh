@@ -17,8 +17,15 @@ load_service_ports() {
 
   OPENVPN_PORT="$(sed -nE 's/^OPENVPN_PORT=([0-9]+)$/\1/p' "$env_file" | head -n 1)"
   TELEMT_PORT="$(sed -nE 's/^TELEMT_PORT=([0-9]+)$/\1/p' "$env_file" | head -n 1)"
+  AWG_PORT="$(sed -n 's/^AWG_PORT=//p' "$env_file" | head -n 1)"
+  AWG_PORT="${AWG_PORT:-51820}"
   validate_port "$OPENVPN_PORT" || vpnica_die "Некорректный OPENVPN_PORT."
   validate_port "$TELEMT_PORT" || vpnica_die "Некорректный TELEMT_PORT."
+  validate_port "$AWG_PORT" && [[ "$AWG_PORT" -ne "$OPENVPN_PORT" ]] || vpnica_die "Некорректный AWG_PORT."
+}
+
+allow_awg() {
+  ufw allow from 0.0.0.0/0 to any port "$AWG_PORT" proto udp comment 'vpnica AmneziaWG' >/dev/null
 }
 
 ssh_ports() {
@@ -56,6 +63,7 @@ apply_host_firewall() {
 
   ufw allow "$TELEMT_PORT/tcp" comment 'vpnica Telemt' >/dev/null
   ufw allow "$OPENVPN_PORT/udp" comment 'vpnica OpenVPN' >/dev/null
+  if [[ -f "$PROJECT_ROOT/state/awg/server/awg0.conf" ]]; then allow_awg; fi
   ufw --force enable >/dev/null
 }
 
@@ -75,6 +83,9 @@ apply_docker_rules_for() {
   "$tool" -A VPNICA-DOCKER -i 'br+' -j RETURN
   "$tool" -A VPNICA-DOCKER -p tcp -m conntrack --ctorigdstport "$TELEMT_PORT" -j RETURN
   "$tool" -A VPNICA-DOCKER -p udp -m conntrack --ctorigdstport "$OPENVPN_PORT" -j RETURN
+  if [[ "$tool" == iptables && -f "$PROJECT_ROOT/state/awg/server/awg0.conf" ]]; then
+    "$tool" -A VPNICA-DOCKER -p udp -m conntrack --ctorigdstport "$AWG_PORT" -j RETURN
+  fi
   "$tool" -A VPNICA-DOCKER -o docker0 -j DROP
   "$tool" -A VPNICA-DOCKER -o 'br+' -j DROP
   "$tool" -A VPNICA-DOCKER -j RETURN
@@ -140,6 +151,13 @@ case "${1:-}" in
     [[ $# -eq 1 ]] || vpnica_die "Использование: firewall.sh docker-apply"
     apply_docker_firewall
     ;;
+  awg-open)
+    load_service_ports
+    allow_awg
+    rule=(-p udp -m conntrack --ctorigdstport "$AWG_PORT" -j RETURN)
+    iptables -w 5 -C VPNICA-DOCKER "${rule[@]}" 2>/dev/null || \
+      iptables -w 5 -I VPNICA-DOCKER 2 "${rule[@]}"
+    ;;
   share-open)
     [[ $# -eq 2 ]] || vpnica_die "Использование: firewall.sh share-open <порт>"
     share_open "$2"
@@ -153,6 +171,6 @@ case "${1:-}" in
     show_status
     ;;
   *)
-    vpnica_die "Использование: firewall.sh apply|docker-apply|share-open <порт>|share-close <порт>|status"
+    vpnica_die "Использование: firewall.sh apply|docker-apply|awg-open|share-open <порт>|share-close <порт>|status"
     ;;
 esac

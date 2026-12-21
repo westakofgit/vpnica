@@ -261,3 +261,7 @@ if [[ "$SERVER_CHANGED" -eq 1 ]]; then
 else
   echo "Маршруты не изменились."
 fi
+
+if [[ -f "$PROJECT_ROOT/state/awg/server/awg0.conf" ]]; then
+  "$SCRIPT_DIR/awg.sh" export
+fi

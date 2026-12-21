@@ -12,7 +12,7 @@ usage() {
   install.sh [--host auto|домен|IPv4] [--restore backup.tar.gz.enc]
 
 Без --restore создаётся новая установка с новыми ключами.
-С --restore сохраняются существующие OpenVPN-сертификаты и secret Telemt.
+С --restore сохраняются существующие OpenVPN-сертификаты, ключи AmneziaWG и secret Telemt.
 EOF
 }
 
@@ -186,6 +186,7 @@ done
 if [[ "$OPENVPN_CONFIG_CHANGED" -eq 1 ]]; then
   docker compose --project-directory "$TARGET_ROOT" restart openvpn
 fi
+"$TARGET_ROOT/scripts/awg.sh" install
 "$TARGET_ROOT/scripts/install-route-timer.sh"
 OUTPUT_DIR="$("$TARGET_ROOT/scripts/export-configs.sh")"
 
@@ -195,6 +196,7 @@ echo
 echo "vpnica установлена."
 echo "Адрес подключения: $PUBLIC_HOST"
 echo "Профили и QR-код: $OUTPUT_DIR"
+echo "Скачать профили AmneziaWG по SSH: scp 'root@${PUBLIC_HOST}:${TARGET_ROOT}/outputs/${PUBLIC_HOST}-*-[1-5].conf' 'root@${PUBLIC_HOST}:${TARGET_ROOT}/outputs/android/${PUBLIC_HOST}-[1-5].zip' ./"
 echo "Управление: vpnica help"
 
 if ! "$TARGET_ROOT/scripts/share.sh"; then

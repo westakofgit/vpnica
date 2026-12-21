@@ -76,4 +76,8 @@ printf '%s\n' "$HTTPS_LINK" > "$OUTPUT_DIR/telemt-https-link.txt"
 qrencode -o "$OUTPUT_DIR/telemt-qr.png" -s 8 -m 4 "$HTTPS_LINK"
 chmod 600 "$OUTPUT_DIR"/*
 
+if [[ -f "$PROJECT_ROOT/state/awg/server/awg0.conf" ]]; then
+  "$SCRIPT_DIR/awg.sh" export
+fi
+
 echo "$OUTPUT_DIR"
