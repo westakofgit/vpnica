@@ -9,6 +9,8 @@ cd "$PROJECT_ROOT"
 source .env
 PUBLIC_HOST="$(vpnica_validate_host "$VPNICA_PUBLIC_HOST")" || vpnica_die "Некорректный адрес сервера."
 export AWG_PORT="${AWG_PORT:-51820}"
+AWG_EXPORT_COUNT="${AWG_EXPORT_COUNT:-5}"
+[[ "$AWG_EXPORT_COUNT" =~ ^[1-5]$ ]] || vpnica_die "Укажите AWG_EXPORT_COUNT от 1 до 5."
 [[ "$AWG_PORT" =~ ^[1-9][0-9]{0,4}$ && "$AWG_PORT" -le 65535 && "$AWG_PORT" -ne "$OPENVPN_PORT" ]] || \
   vpnica_die "Укажите корректный AWG_PORT, отличный от OPENVPN_PORT."
 
@@ -70,14 +72,14 @@ case "$*" in
   *) vpnica_die "Использование: vpnica awg install [--extended|--standard] | export | rotate <1-5>" ;;
 esac
 
-python3 - "$PUBLIC_HOST" "$AWG_PORT" "$1" "$mode" <<'PY'
+python3 - "$PUBLIC_HOST" "$AWG_PORT" "$1" "$mode" "$AWG_EXPORT_COUNT" "${2:-}" <<'PY'
 import ipaddress
 import re
 import sys
 import tempfile
 from pathlib import Path
 
-host, port, action, settings = sys.argv[1:]
+host, port, action, settings, export_count, requested = sys.argv[1:]
 state = Path("state/awg")
 output = Path("outputs")
 output.mkdir(parents=True, exist_ok=True)
@@ -146,6 +148,8 @@ PublicKey = {peer}
 PresharedKey = {psk}
 AllowedIPs = {address}
 """
+    if number > int(export_count) and str(number) != requested:
+        continue
     for mode, routes in (("full", "0.0.0.0/0"), ("split", split)):
         save(output / f"{host}-{mode}-{number}.conf", f"""[Interface]
 PrivateKey = {private}
