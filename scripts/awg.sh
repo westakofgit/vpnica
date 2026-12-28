@@ -95,7 +95,7 @@ for line in ccd.read_text().splitlines():
         networks.append(ipaddress.IPv4Network((address, mask)))
 if not networks:
     sys.exit("Отсутствуют маршруты family-split-exact.")
-dns = ("8.8.8.8", "77.88.8.8")
+dns = ("8.8.8.8", "1.1.1.1")
 networks.extend(ipaddress.IPv4Network(ip) for ip in dns)
 split = ", ".join(map(str, ipaddress.collapse_addresses(networks)))
 
