@@ -119,6 +119,14 @@ set -a
 source "$TARGET_ROOT/.env"
 set +a
 
+: "${OPENVPN_RCVBUF:=1048576}"
+[[ "$OPENVPN_RCVBUF" =~ ^[1-9][0-9]{0,9}$ && "$OPENVPN_RCVBUF" -le 2147483647 ]] || \
+  vpnica_die "Укажите OPENVPN_RCVBUF в байтах от 1 до 2147483647."
+if [[ "$(sysctl -n net.core.rmem_max)" -lt "$OPENVPN_RCVBUF" ]]; then
+  sysctl -w "net.core.rmem_max=$OPENVPN_RCVBUF"
+  printf 'net.core.rmem_max=%s\n' "$OPENVPN_RCVBUF" > /etc/sysctl.d/99-vpnica-rcvbuf.conf
+fi
+
 "$TARGET_ROOT/scripts/firewall.sh" apply
 
 if ! docker inspect vpnica-openvpn >/dev/null 2>&1; then
@@ -163,7 +171,8 @@ fi
 
 for option in \
   "tun-mtu $OPENVPN_TUN_MTU" \
-  "mssfix $OPENVPN_MSSFIX"
+  "mssfix $OPENVPN_MSSFIX" \
+  "rcvbuf $OPENVPN_RCVBUF"
 do
   name="${option%% *}"
   if grep -Fxq "$option" "$SERVER_CONFIG"; then
